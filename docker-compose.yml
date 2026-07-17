@@ -1,0 +1,53 @@
+services:
+  api:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+      target: dev
+    container_name: diagnostic_api_dev
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - PORT=${PORT}
+      - JWT_SECRET=${JWT_SECRET}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:8000}
+      - API_CONTAINER_NAME=diagnostic_api_dev
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - ./backend:/app # Hot reloading for backend
+      - /app/node_modules # Preserve node_modules from container
+      - ./frontend:/frontend # Serve frontend statically with live updates
+      - ./output:/output # ISO upload/download depolama dizini
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.11
+    container_name: diagnostic_db
+    env_file:
+      - .env
+    environment:
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD}
+      - MARIADB_DATABASE=${MARIADB_DATABASE}
+      - MARIADB_USER=${MARIADB_USER}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: diagnostic_redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+volumes:
+  db_data:

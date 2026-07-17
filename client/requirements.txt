@@ -1,0 +1,4 @@
+# Diagnostic OS istemci — gerçekten kullanılan pip bağımlılıkları
+textual==0.60.1     # TUI arayüz
+aiohttp==3.9.5      # HTTP (heartbeat, envanter, lisans, log)
+websockets==12.0    # Telemetri WebSocket akışı

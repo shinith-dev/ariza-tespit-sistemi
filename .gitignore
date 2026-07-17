@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+client/.venv/
+
+# Environment / sırlar
+.env
+.env.*
+!.env.example
+
+# Yüklenen ISO'lar
+output/*.iso
+output/*.iso9660
+
+# Üretilen / geçici veri
+backend/data/backups/
+backend/data/analysis/
+backend/data/live_logs/
+
+# Obfuscation / build çıktıları
+frontend/dist/
+client/dist/
+**/pyarmor_runtime_*/
+client/.pyarmor/
+**/__pycache__/
+*.pyc
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.log

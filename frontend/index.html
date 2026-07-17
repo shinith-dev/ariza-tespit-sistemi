@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arıza Tespit Sistemi — Merkezi Kontrol Paneli</title>
+  <link rel="stylesheet" href="style.css?v=99999999">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Glowing background blobs -->
+  <div class="glowing-orb orb-1"></div>
+  <div class="glowing-orb orb-2"></div>
+  <div class="glowing-orb orb-3"></div>
+
+  <!-- Login Screen -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-container glass">
+      <div class="login-header">
+        <i class="fa-solid fa-microchip-notch login-icon"></i>
+        <h1>DIAGNOSTIC OS</h1>
+        <p>Merkezi Kontrol Paneli</p>
+      </div>
+      <form id="login-form" class="login-form">
+        <div class="form-group">
+          <label>Kullanıcı Adı</label>
+          <input type="text" id="login-username" class="form-control" placeholder="admin" required>
+        </div>
+        <div class="form-group">
+          <label>Şifre</label>
+          <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" data-tooltip="Admin veya teknisyen hesabı ile sisteme giriş yap">
+          <i class="fa-solid fa-sign-in-alt"></i> Giriş Yap
+        </button>
+      </form>
+      <div class="login-footer">
+        <p>© <span id="login-year"></span> Diagnostic OS</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar Overlay for mobile -->
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- Main App (Hidden by default) -->
+  <div id="main-app" class="app-container" style="display: none;">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar glass">
+      <div class="brand">
+        <i class="fa-solid fa-microchip-notch brand-icon"></i>
+        <div class="brand-text">
+          <h2>DIAGNOSTIC OS</h2>
+          <span>Merkezi Kontrol</span>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Hızlı Erişim</div>
+        <div class="quick-actions-grid">
+          <button class="quick-action-btn" onclick="switchTab('nodes')" data-tooltip="Çevrimiçi test noktalarını görüntüle">
+            <i class="fa-solid fa-desktop"></i>
+            <span>Cihazlar</span>
+          </button>
+          <button class="quick-action-btn admin-only" onclick="switchTab('licenses')" data-tooltip="USB anahtarları ve lisansları yönet">
+            <i class="fa-solid fa-key"></i>
+            <span>Lisanslar</span>
+          </button>
+          <button class="quick-action-btn" onclick="switchTab('ai-diagnose')" data-tooltip="AI ile test raporlarını analiz et">
+            <i class="fa-solid fa-brain"></i>
+            <span>AI</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- İzleme -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">İzleme</div>
+        <nav class="nav-menu">
+          <button class="nav-item active" data-tab="overview" data-tooltip="Genel sistem durumu, KPI'lar ve hızlı eylemler">
+            <i class="fa-solid fa-chart-line"></i> Genel Durum
+            <span class="nav-badge" id="overview-badge">0</span>
+          </button>
+          <button class="nav-item" data-tab="nodes" data-tooltip="Ağdaki aktif test donanımlarını canlı izle">
+            <i class="fa-solid fa-server"></i> Cihaz Takip
+            <span class="nav-badge" id="nodes-badge">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Analiz -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Analiz</div>
+        <nav class="nav-menu">
+          <button class="nav-item" data-tab="ai-diagnose" data-tooltip="Test raporlarını AI ile analiz ederek arıza teşhisi üret">
+            <i class="fa-solid fa-microchip"></i> AI Arıza Raporu
+          </button>
+          <button class="nav-item" data-tab="hw-compat" data-tooltip="Test edilen sistemlerin donanım uyumluluk değerlendirmesi">
+            <i class="fa-solid fa-puzzle-piece"></i> Donanım Uygunluğu
+            <span class="nav-badge" id="hw-compat-badge">0</span>
+          </button>
+          <button class="nav-item" data-tab="reports" data-tooltip="Test oturumları, performans ve özet raporları">
+            <i class="fa-solid fa-file-lines"></i> Raporlar
+          </button>
+        </nav>
+      </div>
+
+      <!-- Teknisyen -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Teknisyen</div>
+        <nav class="nav-menu">
+          <button class="nav-item" data-tab="technician-performance" data-tooltip="Teknisyen başarı ve hız istatistiklerini görüntüle">
+            <i class="fa-solid fa-chart-bar"></i> Performans
+          </button>
+          <button class="nav-item" data-tab="technician-systems" data-tooltip="Hangi teknisyenin hangi sistemi test ettiğini detaylı listele">
+            <i class="fa-solid fa-list-check"></i> Sistem Listesi
+          </button>
+        </nav>
+      </div>
+
+      <!-- Yönetim -->
+      <div class="sidebar-section admin-only">
+        <div class="sidebar-section-title">Yönetim</div>
+        <nav class="nav-menu">
+          <button class="nav-item admin-only" data-tab="licenses" data-tooltip="USB lisans anahtarlarını ve teknisyenleri yönet">
+            <i class="fa-solid fa-key"></i> Lisanslar
+            <span class="nav-badge" id="licenses-badge">0</span>
+          </button>
+          <button class="nav-item admin-only" data-tab="users" data-tooltip="Panel kullanıcılarını (admin/developer/user) yönet">
+            <i class="fa-solid fa-users"></i> Kullanıcılar
+          </button>
+          <button class="nav-item dev-only" data-tab="backup" data-tooltip="Yalnız geliştirici: veritabanı yedeklerini al, geri yükle ve logları izle">
+            <i class="fa-solid fa-database"></i> Yedekleme
+          </button>
+        </nav>
+      </div>
+
+      <!-- Geliştirici (developer-only) -->
+      <div class="sidebar-section dev-only">
+        <div class="sidebar-section-title">Geliştirici</div>
+        <nav class="nav-menu">
+          <button class="nav-item dev-only" data-tab="remote-console" data-tooltip="Ağdaki istemcilere SSH benzeri canlı uzak konsol">
+            <i class="fa-solid fa-terminal"></i> Uzaktan Konsol
+          </button>
+          <button class="nav-item dev-only" data-tab="security" data-tooltip="IP ban yönetimi, güvenlik logları ve lisans özeti">
+            <i class="fa-solid fa-shield-halved"></i> Güvenlik
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sistem -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Sistem</div>
+        <nav class="nav-menu">
+          <button class="nav-item" data-tab="iso-library" data-tooltip="Mevcut ISO dosyalarını listele ve indir">
+            <i class="fa-solid fa-compact-disc"></i> ISO Kütüphanesi
+            <span class="nav-badge" id="iso-library-badge">0</span>
+          </button>
+          <button class="nav-item" data-tab="settings" data-tooltip="Profil, güvenlik ve sistem ayarları">
+            <i class="fa-solid fa-cog"></i> Ayarlar
+          </button>
+          <button class="nav-item" id="logout-btn" data-tooltip="Oturumu kapat ve çıkış yap">
+            <i class="fa-solid fa-sign-out-alt"></i> Çıkış
+          </button>
+        </nav>
+      </div>
+
+      <!-- System Status (admin/dev only) -->
+      <div class="sidebar-section admin-only">
+        <div class="sidebar-section-title">Sistem Durumu</div>
+        <div class="system-status-item">
+          <div class="status-indicator online"></div>
+          <div class="status-info">
+            <div class="status-label">Backend</div>
+            <div class="status-value">Çevrimiçi</div>
+          </div>
+        </div>
+        <div class="system-status-item">
+          <div class="status-indicator online"></div>
+          <div class="status-info">
+            <div class="status-label">Database</div>
+            <div class="status-value">Bağlı</div>
+          </div>
+        </div>
+        <div class="system-status-item">
+          <div class="status-indicator online"></div>
+          <div class="status-info">
+            <div class="status-label">Redis</div>
+            <div class="status-value">Aktif</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="system-status">
+        <div class="status-indicator online"></div>
+        <div class="status-text">
+          <p>Merkezi Sunucu Aktif</p>
+          <span>Port: 8000 | UTC+3 Istanbul</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top header bar -->
+      <header class="top-header glass">
+        <div class="header-left">
+          <button class="menu-toggle" id="menu-toggle">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="header-title">
+            <h1 id="page-title">Sistem Özeti</h1>
+            <p id="page-subtitle">Bağlı cihazları, arıza kayıtlarını ve test süreçlerini gerçek zamanlı izleyin.</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="search-box">
+            <i class="fa-solid fa-search"></i>
+            <input type="text" placeholder="Ara..." id="global-search">
+          </div>
+          <button class="btn-icon" id="notification-btn" data-tooltip="Sistem uyarıları ve bildirimler (3 yeni)">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notification-badge">3</span>
+          </button>
+          <div class="server-time" id="server-clock">--:--:--</div>
+          <button class="btn btn-secondary" id="refresh-stats-btn" data-tooltip="Sistem istatistiklerini ve cihaz durumunu yenile">
+            <i class="fa-solid fa-arrows-rotate"></i> Yenile
+          </button>
+          <div class="user-profile">
+            <div class="user-avatar">
+              <i class="fa-solid fa-user"></i>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- TAB CONTENT: OVERVIEW -->
+      <section class="tab-content active" id="tab-overview">
+        <!-- Welcome Info Card -->
+        <div class="dashboard-card glass" id="system-overview-card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, rgba(59,130,246,0.1) 0%, rgba(139,92,246,0.1) 100%); border-left: 4px solid #3b82f6;">
+          <div class="card-body">
+            <div style="display: flex; align-items: center; gap: 1rem; justify-content: space-between;">
+              <div style="display: flex; align-items: center; gap: 1rem; flex: 1;">
+                <div style="font-size: 2rem;"><i class="fa-solid fa-circle-info"></i></div>
+                <div>
+                  <h3 style="margin: 0 0 0.5rem 0; color: var(--text-primary);">Diagnostic OS — Merkezi Kontrol Paneli</h3>
+                  <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">
+                    Donanım teşhis sistemini yönetmek için aşağıdaki sekmelerden başlayın:
+                    <strong>Lisanslar</strong> (USB anahtarları ve teknisyen atamaları),
+                    <strong>Test Noktaları</strong> (canlı sistem izleme),
+                    <strong>Raporlar</strong> (AI analiz sonuçları).
+                  </p>
+                </div>
+              </div>
+              <button class="btn btn-sm" id="close-overview-card" style="align-self: flex-start;" data-tooltip="Sistem özeti bilgi kartını kapat">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overview Stats Row -->
+        <div class="stats-grid">
+          <div class="stat-card glass">
+            <div class="stat-icon icon-blue"><i class="fa-solid fa-server"></i></div>
+            <div class="stat-details">
+              <span class="stat-value" id="stat-active-nodes">--</span>
+              <span class="stat-label">Çevrimiçi Test Noktaları</span>
+            </div>
+            <div class="stat-badge badge-blue">Aktif Takip</div>
+          </div>
+
+          <div class="stat-card glass">
+            <div class="stat-icon icon-green"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="stat-details">
+              <span class="stat-value" id="stat-completed-tests">--</span>
+              <span class="stat-label">Tamamlanan Testler</span>
+            </div>
+            <div class="stat-badge badge-green">Toplam Rapor</div>
+          </div>
+
+          <div class="stat-card glass">
+            <div class="stat-icon icon-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div class="stat-details">
+              <span class="stat-value" id="stat-faulty-systems">--</span>
+              <span class="stat-label">Arızalı Donanımlar</span>
+            </div>
+            <div class="stat-badge badge-red">Kritik Hata</div>
+          </div>
+
+          <div class="stat-card glass">
+            <div class="stat-icon icon-gold"><i class="fa-solid fa-key"></i></div>
+            <div class="stat-details">
+              <span class="stat-value" id="stat-licenses">--</span>
+              <span class="stat-label">Toplam Lisanslar</span>
+            </div>
+            <div class="stat-badge badge-gold">Kurumsal Yetki</div>
+          </div>
+
+          <div class="stat-card glass">
+            <div class="stat-icon icon-blue"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-details">
+              <span class="stat-value" id="stat-technicians">--</span>
+              <span class="stat-label">Teknisyenler</span>
+            </div>
+            <div class="stat-badge badge-blue">CMS</div>
+          </div>
+
+          <div class="stat-card glass">
+            <div class="stat-icon icon-green"><i class="fa-solid fa-check-circle"></i></div>
+            <div class="stat-details">
+              <span class="stat-value" id="stat-active-licenses">--</span>
+              <span class="stat-label">Aktif Lisanslar</span>
+            </div>
+            <div class="stat-badge badge-green">CMS</div>
+          </div>
+        </div>
+
+        <!-- Dashboard Grid Layout -->
+        <div class="dashboard-grid">
+          <!-- Active testing feed -->
+          <div class="dashboard-card glass col-7">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-network-wired"></i> Canlı Ağ Akışı</h3>
+              <span class="pulse-dot"></span>
+            </div>
+            <div class="card-body">
+              <div class="live-activity-feed" id="live-activity-feed">
+                <!-- Activity logs go here (JS dynamically inserts) -->
+                <div class="feed-item">
+                  <div class="feed-time">--:--:--</div>
+                  <div class="feed-desc">Aktif cihaz bekleniyor...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- System Health & Fault Statistics -->
+          <div class="dashboard-card glass col-5">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-chart-bar"></i> Arıza İstatistikleri</h3>
+              <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-sm" id="fault-period-7d" data-period="7d" data-tooltip="Son 7 gün içindeki arızalar">7G</button>
+                <button class="btn btn-sm" id="fault-period-30d" data-period="30d" data-tooltip="Son 30 gün içindeki arızalar">1A</button>
+                <button class="btn btn-sm" id="fault-period-90d" data-period="90d" data-tooltip="Son 90 gün içindeki arızalar">3A</button>
+                <button class="btn btn-sm" id="fault-period-1y" data-period="1y" data-tooltip="Son 365 gün içindeki arızalar">1Y</button>
+                <button class="btn btn-sm" id="fault-period-all" data-period="all" data-tooltip="Tüm zaman içindeki arızalar">Tümü</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="fault-stats-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <!-- Populated by JS -->
+                <div style="text-align: center; color: var(--text-muted);">
+                  <i class="fa-solid fa-spinner fa-spin"></i> Yükleniyor...
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Technician Performance Overview Panel -->
+        <div class="dashboard-card glass" style="margin-top: 1.5rem;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-users-gear"></i> Teknisyen Performans Özeti</h3>
+            <button class="btn btn-secondary btn-sm" onclick="loadOverviewTechPerf()" data-tooltip="Teknisyen performans istatistiklerini yenile">
+              <i class="fa-solid fa-arrows-rotate"></i> Yenile
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="tech-perf-grid" id="overview-tech-perf-grid">
+              <div style="color:var(--text-muted);font-size:0.875rem;grid-column:1/-1;text-align:center;padding:2rem 0;">
+                <i class="fa-solid fa-spinner fa-spin"></i> Yükleniyor...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fast actions card -->
+        <div class="dashboard-card glass" style="margin-top: 1.5rem;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-bolt"></i> Hızlı Erişim</h3>
+          </div>
+          <div class="card-body quick-actions">
+            <button class="btn btn-primary btn-block" onclick="switchTab('ai-diagnose')" data-tooltip="AI ile test raporlarını analiz et">
+              <i class="fa-solid fa-microchip"></i> AI Rapor Analizörü Aç
+            </button>
+            <div class="sys-info-box">
+              <h4>Sunucu Yapılandırması</h4>
+              <ul>
+                <li><strong>Timezone:</strong> Europe/Istanbul (UTC+3)</li>
+                <li><strong>NTP:</strong> ntp.istanbul.gov.tr [Aktif]</li>
+                <li><strong>AI Motoru:</strong> AI Model (gemini-flash-latest) / Regex fallback</li>
+                <li><strong>ISO Platform:</strong> x86_64</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: REPORTS -->
+      <section class="tab-content" id="tab-reports">
+
+        <!-- Summary Stats Row -->
+        <div class="backup-stats-grid" id="report-summary-stats">
+          <div class="backup-stat glass">
+            <div class="backup-stat-icon" style="background:rgba(59,130,246,0.15);color:var(--primary);"><i class="fa-solid fa-list-check"></i></div>
+            <div class="backup-stat-details"><h4>Toplam Oturum</h4><p id="rpt-total">—</p></div>
+          </div>
+          <div class="backup-stat glass">
+            <div class="backup-stat-icon" style="background:rgba(34,197,94,0.15);color:var(--success);"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="backup-stat-details"><h4>Tamamlanan</h4><p id="rpt-completed">—</p></div>
+          </div>
+          <div class="backup-stat glass">
+            <div class="backup-stat-icon" style="background:rgba(239,68,68,0.15);color:var(--danger);"><i class="fa-solid fa-circle-xmark"></i></div>
+            <div class="backup-stat-details"><h4>Başarısız</h4><p id="rpt-failed">—</p></div>
+          </div>
+          <div class="backup-stat glass">
+            <div class="backup-stat-icon" style="background:rgba(245,158,11,0.15);color:var(--warning);"><i class="fa-solid fa-spinner"></i></div>
+            <div class="backup-stat-details"><h4>Devam Eden</h4><p id="rpt-running">—</p></div>
+          </div>
+        </div>
+
+        <!-- Filter + Export -->
+        <div class="dashboard-card glass" style="margin-top:1.25rem;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-table"></i> Test Oturumu Raporu</h3>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+              <input type="date" class="form-control" id="report-start-date" style="width:145px;padding:0.35rem 0.6rem;font-size:0.8rem;">
+              <input type="date" class="form-control" id="report-end-date" style="width:145px;padding:0.35rem 0.6rem;font-size:0.8rem;">
+              <select class="form-control" id="report-status-filter" style="width:130px;padding:0.35rem 0.6rem;font-size:0.8rem;">
+                <option value="">Tüm Durumlar</option>
+                <option value="completed">Tamamlanan</option>
+                <option value="failed">Başarısız</option>
+                <option value="running">Devam Eden</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="loadReport()" data-tooltip="Test oturumlarını tarih ve durum'a göre filtrele">
+                <i class="fa-solid fa-filter"></i> Filtrele
+              </button>
+              <button class="btn btn-secondary btn-sm" id="report-export-btn" data-tooltip="Filtrelenmiş raporları JSON dosyası olarak indir">
+                <i class="fa-solid fa-download"></i> JSON İndir
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Hostname</th>
+                    <th>MAC Adresi</th>
+                    <th>Teknisyen</th>
+                    <th>Durum</th>
+                    <th>İlerleme</th>
+                    <th>Başlangıç</th>
+                    <th>Bitiş</th>
+                  </tr>
+                </thead>
+                <tbody id="report-table-body">
+                  <tr><td colspan="8" style="text-align:center;color:var(--text-muted);">Yükleniyor...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: SETTINGS -->
+      <section class="tab-content" id="tab-settings">
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-cog"></i> Ayarlar</h3>
+          </div>
+          <div class="card-body">
+
+            <!-- Settings inner tab menu -->
+            <div class="settings-tabs">
+              <button class="settings-tab-btn active" data-stab="genel" data-tooltip="Bildirim, tema ve dil tercihleri">
+                <i class="fa-solid fa-sliders"></i> Genel
+              </button>
+              <button class="settings-tab-btn" data-stab="sifre" data-tooltip="Kendi şifreni güncelle">
+                <i class="fa-solid fa-lock"></i> Şifre
+              </button>
+              <button class="settings-tab-btn admin-only" data-stab="sistem" data-tooltip="Sunucu uptime, bellek, DB ve Gemini havuz durumu">
+                <i class="fa-solid fa-server"></i> Sistem Durumu
+              </button>
+              <button class="settings-tab-btn dev-only" data-stab="loglar" data-tooltip="Uygulama ve Docker konteyner logları (yalnız geliştirici)">
+                <i class="fa-solid fa-terminal"></i> Geliştirici Logları
+              </button>
+            </div>
+
+            <!-- Genel Pane -->
+            <div class="settings-tab-pane active" id="stab-genel">
+              <div class="settings-grid">
+                <div class="settings-section glass">
+                  <h4><i class="fa-solid fa-bell"></i> Bildirimler</h4>
+                  <div class="form-group">
+                    <label class="checkbox-label">
+                      <input type="checkbox" checked>
+                      <span>Push Bildirimleri</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="settings-section glass">
+                  <h4><i class="fa-solid fa-palette"></i> Görünüm</h4>
+                  <div class="form-group">
+                    <label>Tema</label>
+                    <select class="form-control">
+                      <option>Koyu (Dark)</option>
+                      <option>Açık (Light)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Dil</label>
+                    <select class="form-control">
+                      <option>Türkçe</option>
+                      <option>English</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="settings-section glass dev-only">
+                  <h4><i class="fa-solid fa-database"></i> Veritabanı Yedekleme</h4>
+                  <div class="form-group">
+                    <label>Otomatik Yedekleme</label>
+                    <input type="checkbox" id="auto-backup-enabled" checked> Aktif
+                  </div>
+                  <div class="form-group">
+                    <label>Yedekleme Sıklığı</label>
+                    <select class="form-control" id="backup-frequency">
+                      <option value="hourly">Saatlik</option>
+                      <option value="daily" selected>Günlük</option>
+                      <option value="weekly">Haftalık</option>
+                    </select>
+                  </div>
+                  <div class="form-group" id="backup-schedule-status" style="font-size:0.8rem;color:var(--text-muted);"></div>
+                </div>
+              </div>
+              <button class="btn btn-primary" style="margin-top:1.25rem;" id="save-settings-btn" data-tooltip="Genel sistem ayarlarını kaydet ve uygula">
+                <i class="fa-solid fa-save"></i> Ayarları Kaydet
+              </button>
+            </div>
+
+            <!-- Şifre Pane -->
+            <div class="settings-tab-pane" id="stab-sifre">
+              <div style="max-width:420px;">
+                <div class="form-group">
+                  <label>Mevcut Şifre</label>
+                  <input type="password" class="form-control" id="current-password" placeholder="Mevcut şifreniz">
+                </div>
+                <div class="form-group">
+                  <label>Yeni Şifre</label>
+                  <input type="password" class="form-control" id="new-password" placeholder="Yeni şifre (min. 4 karakter)">
+                </div>
+                <div class="form-group">
+                  <label>Yeni Şifre Tekrar</label>
+                  <input type="password" class="form-control" id="confirm-password" placeholder="Yeni şifreyi tekrarlayın">
+                </div>
+                <button class="btn btn-primary" id="change-password-btn" data-tooltip="Oturum açık olan kullanıcının şifresini değiştir">
+                  <i class="fa-solid fa-key"></i> Şifreyi Güncelle
+                </button>
+              </div>
+            </div>
+
+            <!-- Sistem Durumu Pane -->
+            <div class="settings-tab-pane" id="stab-sistem">
+              <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+                <button class="btn btn-secondary btn-sm" onclick="loadSystemStatus()" data-tooltip="Sistem durumu, Docker konteyner ve cache bilgilerini yenile">
+                  <i class="fa-solid fa-arrows-rotate"></i> Yenile
+                </button>
+              </div>
+              <div id="system-status-body">
+                <div style="color:var(--text-muted);font-size:0.875rem;"><i class="fa-solid fa-spinner fa-spin"></i> Yükleniyor...</div>
+              </div>
+            </div>
+
+            <!-- Geliştirici Logları Pane (dev-only) -->
+            <div class="settings-tab-pane" id="stab-loglar">
+              <!-- App Logs -->
+              <div style="margin-bottom:1.5rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+                  <h4 style="font-size:0.95rem;"><i class="fa-solid fa-file-lines"></i> Uygulama Logları (DB)</h4>
+                  <div style="display:flex;gap:0.5rem;">
+                    <select class="form-control" id="app-log-level" style="width:110px;padding:0.3rem 0.5rem;font-size:0.8rem;">
+                      <option value="">Tümü</option>
+                      <option value="INFO">INFO</option>
+                      <option value="WARN">WARN</option>
+                      <option value="ERROR">ERROR</option>
+                    </select>
+                    <button class="btn btn-secondary btn-sm" onclick="loadAppLogs()" data-tooltip="Veritabanındaki uygulama loglarını yenile ve göster"><i class="fa-solid fa-arrows-rotate"></i></button>
+                  </div>
+                </div>
+                <pre id="app-logs-output" style="max-height:280px;overflow-y:auto;font-size:0.78rem;line-height:1.6;background:rgba(0,0,0,0.35);border-radius:8px;padding:1rem;color:#a3e635;border:1px solid var(--glass-border);">Yükleniyor...</pre>
+              </div>
+              <!-- Docker Logs -->
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+                  <h4 style="font-size:0.95rem;"><i class="fa-brands fa-docker"></i> Docker Konteyner Logları</h4>
+                  <div style="display:flex;gap:0.5rem;">
+                    <select class="form-control" id="docker-container-select" style="width:150px;padding:0.3rem 0.5rem;font-size:0.8rem;">
+                      <option value="api">api (backend)</option>
+                      <option value="db">db (mariadb)</option>
+                      <option value="redis">redis</option>
+                    </select>
+                    <button class="btn btn-secondary btn-sm" onclick="loadDockerLogs()" data-tooltip="Seçilen Docker konteynerının loglarını yenile"><i class="fa-solid fa-arrows-rotate"></i></button>
+                  </div>
+                </div>
+                <pre id="docker-logs-output" style="max-height:320px;overflow-y:auto;font-size:0.75rem;line-height:1.5;background:rgba(0,0,0,0.35);border-radius:8px;padding:1rem;color:#a3e635;border:1px solid var(--glass-border);">Yükleniyor...</pre>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: USERS -->
+      <section class="tab-content" id="tab-users">
+        <!-- Inline Add/Edit Form -->
+        <div class="dashboard-card glass" id="user-form-card" style="display:none;">
+          <div class="card-header">
+            <h3 id="user-form-title"><i class="fa-solid fa-user-plus"></i> Kullanıcı Ekle</h3>
+            <button class="btn btn-secondary btn-sm" onclick="hideUserForm()" data-tooltip="Kullanıcı ekleme/düzenle formunu kapat"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="card-body">
+            <input type="hidden" id="edit-user-id">
+            <div class="settings-grid">
+              <div class="form-group">
+                <label>Kullanıcı Adı</label>
+                <input type="text" id="user-form-username" class="form-control" placeholder="kullanici_adi">
+              </div>
+              <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="user-form-email" class="form-control" placeholder="ornek@domain.com">
+              </div>
+              <div class="form-group">
+                <label>Rol</label>
+                <select id="user-form-role" class="form-control">
+                  <option value="user">User — teknisyen / görüntüleme</option>
+                  <option value="admin">Admin — yönetim (ISO derlemez)</option>
+                  <option value="developer" id="user-form-role-developer" style="display:none;">Developer — terminal + ISO</option>
+                </select>
+                <small class="form-text" id="user-form-role-hint">Developer rolü yalnızca mevcut developer hesabı tarafından atanabilir.</small>
+              </div>
+              <div class="form-group">
+                <label>Durum</label>
+                <select id="user-form-status" class="form-control">
+                  <option value="active">Aktif</option>
+                  <option value="inactive">Pasif</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Şifre <span style="color:var(--text-muted);font-size:0.8rem;">(sadece yeni kullanıcı veya değiştirmek için)</span></label>
+              <input type="password" id="user-form-password" class="form-control" placeholder="••••••••">
+            </div>
+            <div class="form-group">
+              <label><i class="fa-solid fa-link"></i> Bağlı Teknisyen <span style="color:var(--text-muted);font-size:0.8rem;">(opsiyonel)</span></label>
+              <select id="user-form-technician" class="form-control">
+                <option value="">— Teknisyene bağlama —</option>
+              </select>
+              <small class="form-text" style="color:var(--text-muted);font-size:0.78rem;">
+                Bu kullanıcıyı mevcut bir teknisyen kaydına bağlarsanız, paneldeki test geçmişi ve lisanslar otomatik eşlenir.
+              </small>
+            </div>
+            <button class="btn btn-primary" id="user-form-submit-btn" onclick="submitUserForm()" data-tooltip="Yeni kullanıcı ekle veya mevcut kullanıcıyı düzenle">
+              <i class="fa-solid fa-floppy-disk"></i> Kaydet
+            </button>
+          </div>
+        </div>
+
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-users"></i> Kullanıcı Yönetimi</h3>
+            <button class="btn btn-primary" onclick="showUserForm()" data-tooltip="Sisteme yeni admin veya teknisyen kullanıcısı ekle">
+              <i class="fa-solid fa-plus"></i> Kullanıcı Ekle
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Kullanıcı Adı</th>
+                    <th>Email</th>
+                    <th>Rol</th>
+                    <th>Durum</th>
+                    <th>Son Giriş</th>
+                    <th>İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="users-table-body">
+                  <tr>
+                    <td colspan="6" style="text-align:center;color:var(--text-muted);">Yükleniyor...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: TECHNICIAN PERFORMANCE -->
+      <section class="tab-content" id="tab-technician-performance">
+
+        <!-- Filter bar -->
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-bar"></i> Teknisyen Performansı</h3>
+            <button class="btn btn-secondary btn-sm" id="apply-perf-filter" data-tooltip="Teknisyen performansını tarih aralığına göre filtrele">
+              <i class="fa-solid fa-filter"></i> Filtrele
+            </button>
+          </div>
+          <div class="card-body">
+            <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;">
+              <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+                <label style="font-size:0.8rem;color:var(--text-muted);">Başlangıç</label>
+                <input type="date" id="perf-start-date" class="form-control">
+              </div>
+              <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+                <label style="font-size:0.8rem;color:var(--text-muted);">Bitiş</label>
+                <input type="date" id="perf-end-date" class="form-control">
+              </div>
+              <div class="form-group" style="margin:0;flex:2;min-width:180px;">
+                <label style="font-size:0.8rem;color:var(--text-muted);">Teknisyen</label>
+                <select id="perf-technician-filter" class="form-control">
+                  <option value="">Tüm Teknisyenler</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart card -->
+        <div class="dashboard-card glass" style="margin-top:1.25rem;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-bar-chart"></i> Performans Grafiği</h3>
+          </div>
+          <div class="card-body">
+            <canvas id="technician-chart" style="max-height:260px;"></canvas>
+          </div>
+        </div>
+
+        <!-- Detail table -->
+        <div class="dashboard-card glass" style="margin-top:1.25rem;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-table-list"></i> Teknisyen Detay Tablosu</h3>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Teknisyen</th>
+                    <th>Tamamlanan</th>
+                    <th>Arızalı</th>
+                    <th>Devam Eden</th>
+                    <th>Başarı Oranı</th>
+                    <th>Detay</th>
+                  </tr>
+                </thead>
+                <tbody id="perf-detail-table-body">
+                  <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Filtrele butonuna basın.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- TAB CONTENT: TECHNICIAN SYSTEMS -->
+      <section class="tab-content" id="tab-technician-systems">
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-list-check"></i> Teknisyen Sistem Listesi</h3>
+            <button class="btn btn-secondary btn-sm" onclick="loadTechnicianSystems()" data-tooltip="Teknisyen sistem listesini yenile">
+              <i class="fa-solid fa-arrows-rotate"></i> Yenile
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="tech-perf-grid" id="technician-systems-grid">
+              <div style="color:var(--text-muted);text-align:center;padding:2rem;grid-column:1/-1;">
+                <i class="fa-solid fa-spinner fa-spin"></i> Yükleniyor...
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: BACKUP -->
+      <section class="tab-content" id="tab-backup">
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-database"></i> Yedekleme</h3>
+            <button class="btn btn-primary" id="create-backup-btn" data-tooltip="Kullanıcılar, teknisyenler, USB anahtarları ve test oturumlarının yedeklemesini al. Log dosyaları dahil edilmez.">
+              <i class="fa-solid fa-download"></i> Tam Yedek Al
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="backup-stats-grid">
+              <div class="backup-stat glass">
+                <div class="backup-stat-icon icon-blue"><i class="fa-solid fa-database"></i></div>
+                <div class="backup-stat-details">
+                  <h4>Son DB Yedek</h4>
+                  <p id="last-db-backup">Yok</p>
+                </div>
+              </div>
+              <div class="backup-stat glass">
+                <div class="backup-stat-icon icon-green"><i class="fa-solid fa-weight-hanging"></i></div>
+                <div class="backup-stat-details">
+                  <h4>Toplam Boyut</h4>
+                  <p id="total-backup-size">0 B</p>
+                </div>
+              </div>
+              <div class="backup-stat glass">
+                <div class="backup-stat-icon icon-gold"><i class="fa-solid fa-hdd"></i></div>
+                <div class="backup-stat-details">
+                  <h4>Toplam Yedek</h4>
+                  <p id="total-backups">0</p>
+                </div>
+              </div>
+            </div>
+            <div class="table-responsive" style="margin-top: 1.5rem;">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Yedek Adı</th>
+                    <th>Tür</th>
+                    <th>Boyut</th>
+                    <th>Tarih</th>
+                    <th>İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="backups-table-body">
+                  <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-muted);">Henüz yedek yok.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto-Backup History -->
+        <div class="dashboard-card glass" id="auto-backup-history-wrap" style="margin-top:1.5rem;display:none;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-history"></i> Otomatik Yedek Geçmişi</h3>
+            <small style="color:var(--text-muted);margin-left:auto;">Son 10 otomatik yedek</small>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Tarih</th>
+                    <th>Durum</th>
+                    <th>Dosya</th>
+                    <th>Boyut / Hata</th>
+                  </tr>
+                </thead>
+                <tbody id="auto-backup-history"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload & Restore from File -->
+        <div class="dashboard-card glass" style="margin-top:1.5rem;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-upload"></i> Yedek Dosyasından Geri Yükle</h3>
+          </div>
+          <div class="card-body">
+            <div class="backup-upload-zone" id="backup-upload-zone">
+              <input type="file" id="backup-upload-input" accept=".json,.gz,application/gzip,application/json" style="display:none;">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <p>Yedek dosyasını buraya sürükleyin veya tıklayın</p>
+              <small>Desteklenen formatlar: .json / .json.gz — Maksimum 500MB</small>
+            </div>
+            <div id="backup-upload-status" style="margin-top:1rem;display:none;">
+              <div style="display:flex;align-items:center;gap:0.75rem;">
+                <i class="fa-solid fa-spinner fa-spin" style="color:var(--primary);"></i>
+                <span id="backup-upload-msg">Yükleniyor...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DB System Logs -->
+        <div class="dashboard-card glass" style="margin-top:1.5rem;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-scroll"></i> Veritabanı Sistem Logları</h3>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <select class="form-control" id="db-log-level-filter" style="width:120px;padding:0.35rem 0.6rem;font-size:0.8rem;">
+                <option value="">Tümü</option>
+                <option value="INFO">INFO</option>
+                <option value="WARN">WARN</option>
+                <option value="ERROR">ERROR</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" onclick="loadDbLogs()" data-tooltip="Veritabanı log kayıtlarını seçilen seviyeye göre yeniden yükle">
+                <i class="fa-solid fa-arrows-rotate"></i> Yenile
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive" style="max-height:350px;overflow-y:auto;">
+              <table class="table">
+                <thead>
+                  <tr><th>Zaman</th><th>Seviye</th><th>Mesaj</th><th>Kullanıcı</th></tr>
+                </thead>
+                <tbody id="db-logs-table-body">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Yükleniyor...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: REMOTE CONSOLE -->
+      <section class="tab-content" id="tab-remote-console">
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-terminal"></i> Uzaktan Konsol</h3>
+            <button class="btn btn-primary" onclick="refreshRemoteConsole()" data-tooltip="Bağlı uzak istemcilerin listesini ve oturumlarını yeniden çek">
+              <i class="fa-solid fa-arrows-rotate"></i> Yenile
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="console-grid">
+              <div class="console-nodes-list">
+                <h4>Aktif Sistemler</h4>
+                <div id="remote-nodes-list">
+                  <div style="color:var(--text-muted);padding:1rem;font-size:0.85rem;"><i class="fa-solid fa-spinner fa-spin"></i> Yükleniyor...</div>
+                </div>
+              </div>
+              <div class="console-terminal">
+                <div class="terminal-header">
+                  <span id="terminal-node-name">Sistem seçin</span>
+                  <span class="terminal-status">Bağlı Değil</span>
+                </div>
+                <div class="terminal-body" id="terminal-output">
+                  <div class="terminal-line">Uzaktan konsol için bir sistem seçin...</div>
+                </div>
+                <div class="terminal-input">
+                  <span class="terminal-prompt">$</span>
+                  <input type="text" id="terminal-command" placeholder="Komut girin..." disabled>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- TAB CONTENT: SECURITY (developer-only) -->
+      <section class="tab-content" id="tab-security">
+        <!-- Lisans özeti -->
+        <div class="stats-grid" id="security-license-summary" style="margin-bottom:1.5rem;">
+          <div class="stat-card glass"><div class="stat-icon icon-blue"><i class="fa-solid fa-key"></i></div><div class="stat-details"><span class="stat-value" id="lic-total">—</span><span class="stat-label">Toplam Lisans</span></div></div>
+          <div class="stat-card glass"><div class="stat-icon icon-green"><i class="fa-solid fa-circle-check"></i></div><div class="stat-details"><span class="stat-value" id="lic-active">—</span><span class="stat-label">Aktif</span></div></div>
+          <div class="stat-card glass"><div class="stat-icon icon-red"><i class="fa-solid fa-circle-xmark"></i></div><div class="stat-details"><span class="stat-value" id="lic-inactive">—</span><span class="stat-label">Pasif</span></div></div>
+          <div class="stat-card glass"><div class="stat-icon icon-gold"><i class="fa-solid fa-hourglass-end"></i></div><div class="stat-details"><span class="stat-value" id="lic-expired">—</span><span class="stat-label">Süresi Dolmuş</span></div></div>
+        </div>
+
+        <div class="dashboard-card glass" style="margin-bottom:1.5rem;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-ban"></i> IP Engelleme</h3>
+            <button class="btn btn-secondary" onclick="loadBannedIps()" data-tooltip="Banlı IP listesini yenile">
+              <i class="fa-solid fa-arrows-rotate"></i> Yenile
+            </button>
+          </div>
+          <div class="card-body">
+            <form id="ban-ip-form" style="display:flex;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+              <input type="text" id="ban-ip-input" class="form-control" placeholder="IP adresi (örn. 203.0.113.5)" required style="flex:1;min-width:180px;">
+              <input type="text" id="ban-reason-input" class="form-control" placeholder="Sebep (opsiyonel)" style="flex:1;min-width:180px;">
+              <input type="datetime-local" id="ban-expires-input" class="form-control" data-tooltip="Boş bırakılırsa kalıcı ban" style="min-width:180px;">
+              <button type="submit" class="btn btn-danger" data-tooltip="Bu IP'yi engelle">
+                <i class="fa-solid fa-ban"></i> Engelle
+              </button>
+            </form>
+            <div class="table-responsive" style="margin-top:1rem;">
+              <table class="table">
+                <thead><tr><th>IP</th><th>Sebep</th><th>Ekleyen</th><th>Bitiş</th><th>Durum</th><th>İşlem</th></tr></thead>
+                <tbody id="banned-ips-body">
+                  <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Yükleniyor...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-clipboard-list"></i> Güvenlik Logları</h3>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <select id="security-log-level" class="form-control" onchange="loadSecurityLogs()" data-tooltip="Log seviyesini filtrele" style="min-width:140px;">
+                <option value="SECURITY">SECURITY</option>
+                <option value="ALL">Tümü</option>
+                <option value="INFO">INFO</option>
+              </select>
+              <button class="btn btn-secondary" onclick="loadSecurityLogs()" data-tooltip="Güvenlik loglarını yenile">
+                <i class="fa-solid fa-arrows-rotate"></i> Yenile
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table">
+                <thead><tr><th style="width:160px;">Zaman</th><th style="width:100px;">Seviye</th><th>Mesaj</th><th style="width:120px;">Kullanıcı</th></tr></thead>
+                <tbody id="security-logs-body">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Yükleniyor...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: NODES -->
+      <section class="tab-content" id="tab-nodes">
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-circle-nodes"></i> Ağdaki Aktif Test Donanımları (ISO İstemcileri)</h3>
+            <span class="badge" id="nodes-count-badge">3 Cihaz</span>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table" id="nodes-table">
+                <thead>
+                  <tr>
+                    <th>Cihaz Adı</th>
+                    <th>MAC Adresi</th>
+                    <th>IP Adresi</th>
+                    <th>Teknisyen</th>
+                    <th>USB Lisansı</th>
+                    <th>Aktif Süre</th>
+                    <th>Test İlerlemesi</th>
+                    <th>Durum</th>
+                    <th>İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="nodes-table-body">
+                  <!-- JS dynamically inserts active nodes here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: AI DIAGNOSE -->
+      <section class="tab-content" id="tab-ai-diagnose">
+        <div class="dashboard-grid">
+          <!-- Log Upload area -->
+          <div class="dashboard-card glass col-4">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-upload"></i> Test Log Dosyası Yükle</h3>
+            </div>
+            <div class="card-body">
+              <p class="description">ISO istemcisinden alınan veya yerel olarak üretilen <code>test_output.json</code> dosyasını buraya sürükleyip bırakın.</p>
+              
+              <div class="drag-drop-area" id="log-drop-zone">
+                <i class="fa-solid fa-file-import drag-icon"></i>
+                <p>Dosyayı buraya sürükleyin veya seçin</p>
+                <input type="file" id="log-file-input" accept=".json" style="display: none;">
+              </div>
+
+              <div class="or-separator">veya ham JSON çıktısını yapıştırın</div>
+
+              <textarea class="raw-json-input" id="raw-json-input" placeholder='{"cpu": {"single_core": "stress-ng passing..."}, "disk": "smartctl sector warning"}'></textarea>
+
+              <button class="btn btn-primary btn-block" id="analyze-btn" data-tooltip="Yüklenen test verisini Gemini AI'a gönderip donanım arıza raporu üret">
+                <i class="fa-solid fa-magic"></i> AI Teşhis Raporu Üret
+              </button>
+            </div>
+          </div>
+
+          <!-- Diagnostic Results Visualizer -->
+          <div class="dashboard-card glass col-8">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-brain-circuit"></i> AI Yapay Zeka Teşhis ve Çözüm Önerileri</h3>
+            </div>
+            <div class="card-body" id="ai-report-body">
+              <div class="empty-state" id="ai-empty-state">
+                <i class="fa-solid fa-microchip empty-icon"></i>
+                <h4>Teşhis Raporu Bekleniyor</h4>
+                <p>Donanım analizi raporu üretmek için sol taraftan bir test dosyası yükleyin veya ham veri girin.</p>
+              </div>
+
+              <!-- Diagnostic visual card container -->
+              <div class="ai-report-visual" id="ai-report-visual" style="display: none;">
+                <div class="report-header">
+                  <div class="report-meta">
+                    <span class="report-badge badge-red" id="visual-report-badge">Donanımsal Kararsızlık Tespit Edildi</span>
+                    <span class="report-date" id="visual-report-time">--</span>
+                  </div>
+                  <h2 id="visual-device-name">PC-TEST-MESA1</h2>
+                </div>
+
+                <div class="hardware-health-grid">
+                  <div class="health-item pass" id="health-cpu">
+                    <i class="fa-solid fa-cpu"></i>
+                    <span>CPU: Stabil</span>
+                  </div>
+                  <div class="health-item fail" id="health-ram">
+                    <i class="fa-solid fa-memory"></i>
+                    <span>RAM: Hata Bulundu</span>
+                  </div>
+                  <div class="health-item pass" id="health-gpu">
+                    <i class="fa-solid fa-image"></i>
+                    <span>GPU: Stabil</span>
+                  </div>
+                  <div class="health-item pass" id="health-motherboard">
+                    <i class="fa-solid fa-microchip"></i>
+                    <span>Anakart: Stabil</span>
+                  </div>
+                  <div class="health-item fail" id="health-disk">
+                    <i class="fa-solid fa-hard-drive"></i>
+                    <span>Disk: Kritik Sektör</span>
+                  </div>
+                </div>
+
+                <div class="recommendations-box">
+                  <h4><i class="fa-solid fa-circle-info"></i> Detaylı Çözüm Adımları & Öneriler</h4>
+                  <ul class="recommendation-list" id="visual-recommendations">
+                    <!-- Dynamic Turkish suggestions inserted here -->
+                  </ul>
+                </div>
+
+                <button class="btn btn-secondary" onclick="resetAiTab()" data-tooltip="Mevcut analiz sonucunu temizle ve yeni rapor üretmek için forma dön">
+                  <i class="fa-solid fa-arrow-left"></i> Yeni Analiz Yap
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: HARDWARE COMPATIBILITY -->
+      <section class="tab-content" id="tab-hw-compat">
+        <div class="dashboard-grid">
+          <div class="dashboard-card glass col-12">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+              <h3><i class="fa-solid fa-puzzle-piece"></i> Donanım Uygunluk Analizi</h3>
+              <button class="btn btn-primary btn-sm" onclick="loadHwCompatibility()" data-tooltip="Bağlı sistemlerin AI tabanlı donanım uyumluluk analizini yeniden çalıştır">
+                <i class="fa-solid fa-arrows-rotate"></i> Yenile
+              </button>
+            </div>
+            <div class="card-body">
+              <p class="text-muted" style="margin-bottom:1rem;">
+                Diagnostic OS açılan her sistem boot anında tam donanım envanterini gönderir.
+                Yapay zeka bileşenler arası uyumluluğu, darboğazları ve önerileri otomatik üretir.
+              </p>
+              <div id="hw-compat-list">Yükleniyor...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crash Recovery Card -->
+        <div class="dashboard-grid" style="margin-top:1rem;">
+          <div class="dashboard-card glass col-12">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+              <h3><i class="fa-solid fa-life-ring"></i> Crash Recovery — Kurtarılan Test Logları</h3>
+              <button class="btn btn-secondary btn-sm" onclick="loadCrashRecovered()" data-tooltip="Çöken test oturumlarından otomatik kurtarılan log kayıtlarını yeniden yükle">
+                <i class="fa-solid fa-arrows-rotate"></i> Yenile
+              </button>
+            </div>
+            <div class="card-body">
+              <p class="text-muted" style="margin-bottom:1rem;">
+                Sistem çöktüğünde Diagnostic OS, USB'ye fsync ile yazdığı son test sonucunu
+                bir sonraki boot'ta otomatik olarak buraya yükler. AI ile yeniden analiz edebilirsiniz.
+              </p>
+              <div id="crash-recovered-list">Yükleniyor...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detay modal placeholder -->
+        <div id="hw-compat-detail" style="display:none;"></div>
+      </section>
+
+      <!-- TAB CONTENT: ISO LIBRARY (herkes görür) -->
+      <section class="tab-content" id="tab-iso-library">
+        <!-- ISO Yükleme (yalnız developer) -->
+        <div class="dashboard-card glass dev-only" style="margin-bottom: 1.5rem;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-cloud-arrow-up"></i> ISO Yükle</h3>
+          </div>
+          <div class="card-body">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+              Yalnızca geliştirici ISO yükleyebilir. Yüklenen dosya sunucudaki ISO kütüphanesine eklenir ve görünürlüğe göre kullanıcılar tarafından indirilebilir.
+            </p>
+            <form id="iso-upload-form" onsubmit="return false;">
+              <div class="form-group">
+                <label for="iso-upload-file"><i class="fa-solid fa-file-arrow-up"></i> ISO Dosyası (.iso)</label>
+                <input type="file" class="form-control" id="iso-upload-file" accept=".iso">
+              </div>
+              <div class="form-group">
+                <label for="iso-upload-name">Görünen İsim (opsiyonel)</label>
+                <input type="text" class="form-control" id="iso-upload-name" placeholder="örn: Diagnostic OS v2" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label for="iso-upload-visibility"><i class="fa-solid fa-eye"></i> Görünürlük</label>
+                <select class="form-control" id="iso-upload-visibility">
+                  <option value="public">Herkes (public)</option>
+                  <option value="admin">Admin</option>
+                  <option value="developer">Gizli (developer)</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primary btn-block" id="iso-upload-btn">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Yükle
+              </button>
+              <div id="iso-upload-progress-wrap" style="display:none;margin-top:0.75rem;">
+                <div style="height:8px;background:rgba(0,0,0,0.25);border-radius:6px;overflow:hidden;">
+                  <div id="iso-upload-progress-bar" style="height:100%;width:0%;background:var(--primary);transition:width 0.2s;"></div>
+                </div>
+                <small id="iso-upload-progress-text" style="color:var(--text-muted);">0%</small>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-compact-disc"></i> ISO Kütüphanesi</h3>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <small style="color: var(--text-muted);">
+                <span id="iso-count-badge">0 ISO</span>
+              </small>
+              <button class="btn btn-secondary btn-sm" onclick="loadIsos()" data-tooltip="ISO listesini sunucudan yeniden çek">
+                <i class="fa-solid fa-arrows-rotate"></i> Yenile
+              </button>
+              </div>
+          </div>
+          <div class="card-body">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+              Burada listelenen ISO dosyalarını rolünüze göre indirebilirsiniz.
+              <strong>Herkes</strong> görünürlüğündekiler tüm kullanıcılara, <strong>Admin</strong> sadece yöneticilere,
+              <strong>Gizli</strong> ise yalnızca geliştiriciye açıktır. Görünürlüğü ISO sahibi veya geliştirici değiştirebilir.
+            </p>
+            <div id="iso-library-container">
+              <table class="table" id="iso-table">
+                <thead>
+                  <tr>
+                    <th>İsim</th>
+                    <th>Boyut</th>
+                    <th>Durum</th>
+                    <th>Görünürlük</th>
+                    <th>Oluşturulma</th>
+                    <th>Oluşturan</th>
+                    <th>İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="iso-table-body">
+                  <tr>
+                    <td colspan="7" style="text-align: center; padding: 2rem;">
+                      <i class="fa-solid fa-spinner fa-spin"></i> ISO'lar yükleniyor...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="iso-empty-state" style="display: none; text-align: center; padding: 2rem;">
+              <i class="fa-solid fa-inbox" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+              <p>Henüz hiç ISO dosyası yüklenmedi.</p>
+              <small style="color: var(--text-muted);">Geliştirici yukarıdaki <em>ISO Yükle</em> kartından bir .iso dosyası yükleyebilir.</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB CONTENT: LICENSES -->
+      <section class="tab-content" id="tab-licenses">
+
+        <!-- USB Keys Table -->
+        <div class="dashboard-card glass">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-usb"></i> USB Lisans Anahtarları</h3>
+            <button class="btn btn-secondary btn-sm" onclick="loadUsbKeys()" data-tooltip="USB lisans anahtarları ve atamalarını DB'den yeniden çek">
+              <i class="fa-solid fa-arrows-rotate"></i> Yenile
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Anahtar</th>
+                    <th>ISO</th>
+                    <th>Teknisyen</th>
+                    <th>Sistem & Test Geçmişi</th>
+                    <th>Süre</th>
+                    <th>Kilit</th>
+                    <th>Durum</th>
+                    <th>İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="usb-keys-table-body">
+                  <tr><td colspan="8" style="text-align:center;color:var(--text-muted);">Yükleniyor...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add USB + Assign + Add Technician -->
+        <div class="dashboard-grid" style="margin-top: 1.5rem;">
+
+          <!-- License Management: Create New License -->
+          <div class="dashboard-card glass col-6">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-key"></i> Yeni Lisans Oluştur</h3>
+            </div>
+            <div class="card-body">
+              <div class="form-group">
+                <label>Lisans Anahtarı</label>
+                <div style="display:flex;gap:0.5rem;">
+                  <input type="text" class="form-control" id="license-key-input" placeholder="DIAG-ABC123456" style="flex:1;">
+                  <button class="btn btn-secondary" onclick="generateLicenseKey()" data-tooltip="Rastgele DIAG-XXXXXXXXX formatında lisans anahtarı üret">
+                    <i class="fa-solid fa-dice"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>ISO Seçin</label>
+                <select class="form-control" id="license-iso-select">
+                  <option value="">ISO Seçin...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Teknisyen Seçin</label>
+                <select class="form-control" id="license-tech-select">
+                  <option value="">Teknisyen Seçin...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Lisans Tipi</label>
+                <div style="display:flex;gap:1rem;margin-top:0.5rem;">
+                  <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                    <input type="radio" name="license-type" value="perpetual" checked onchange="toggleLicenseExpiry()">
+                    <span>Sınırsız</span>
+                  </label>
+                  <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                    <input type="radio" name="license-type" value="timed" onchange="toggleLicenseExpiry()">
+                    <span>Süreli</span>
+                  </label>
+                </div>
+              </div>
+              <div class="form-group" id="license-days-group" style="display:none;">
+                <label>Süre (Gün)</label>
+                <input type="number" class="form-control" id="license-days-input" placeholder="30" min="1">
+              </div>
+              <button class="btn btn-primary btn-block" id="create-license-btn" onclick="createLicense()" data-tooltip="Seçilen ISO + teknisyen + süreyle yeni USB lisans kaydı oluştur">
+                <i class="fa-solid fa-plus"></i> Lisans Oluştur
+              </button>
+              <div id="license-result" style="margin-top: 1rem; font-size:0.875rem;"></div>
+            </div>
+          </div>
+
+          <!-- Technician Management -->
+          <div class="dashboard-card glass col-6">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+              <h3><i class="fa-solid fa-users-gear"></i> Teknisyen Yönetimi</h3>
+              <button class="btn btn-sm btn-secondary" onclick="showTechnicianForm()" data-tooltip="Yeni teknisyen ekleme formunu aç">
+                <i class="fa-solid fa-plus"></i> Yeni
+              </button>
+            </div>
+            <div class="card-body">
+              <div id="technician-list" style="max-height:300px;overflow-y:auto;">
+                <table class="table" style="font-size:0.875rem;">
+                  <thead>
+                    <tr>
+                      <th>İsim</th>
+                      <th>E-posta</th>
+                      <th>Telefon</th>
+                      <th>Bağlı Kullanıcı</th>
+                      <th>İşlem</th>
+                    </tr>
+                  </thead>
+                  <tbody id="technician-table-body">
+                    <tr><td colspan="5" style="text-align:center;">Yükleniyor...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <script src="config.js?v=99999999"></script>
+  <script src="app.js?v=99999999"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Technician {
+  id          Int       @id @default(autoincrement())
+  name        String
+  email       String    @unique
+  phone       String?
+  user_id     Int?      @unique  // Bağlı panel kullanıcısı (opsiyonel)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  usb_keys    UsbKey[]
+  user        User?     @relation(fields: [user_id], references: [id], onDelete: SetNull)
+}
+
+model UsbKey {
+  id            Int          @id @default(autoincrement())
+  key           String       @unique
+  technician_id Int?
+  iso_id        Int?
+  hwid          String?      @unique  // USB Hardware ID for license locking
+  assigned_at   DateTime     @default(now())
+  is_active     Boolean      @default(true)
+  expires_at    DateTime?    // License expiration date (null = perpetual)
+  last_seen     DateTime?
+  last_approval DateTime?
+  technician    Technician?  @relation(fields: [technician_id], references: [id])
+  iso           Iso?         @relation(fields: [iso_id], references: [id])
+  test_sessions TestSession[]
+  logs          Log[]
+  inventories   HardwareInventory[]
+
+  @@index([technician_id])
+  @@index([iso_id])
+  @@index([key])
+  @@index([hwid])
+  @@index([expires_at])
+}
+
+model HardwareInventory {
+  id              Int       @id @default(autoincrement())
+  usb_key_id      Int?
+  hwid            String
+  hostname        String?
+  mac_address     String?
+  // Tüm donanım envanteri (lshw/dmidecode/lspci/lsusb/lscpu JSON)
+  raw_data        Json
+  // AI uygunluk analizi (bottleneck, eşleşme, öneri)
+  compat_score    Int?      // 0-100
+  compat_summary  String?   @db.Text
+  compat_issues   Json?     // [{severity, component, issue, recommendation}]
+  compat_model    String?   // gemini-* veya fallback-js
+  collected_at    DateTime  @default(now())
+  analyzed_at     DateTime?
+  usb_key         UsbKey?   @relation(fields: [usb_key_id], references: [id])
+
+  @@index([usb_key_id])
+  @@index([hwid])
+  @@index([collected_at])
+}
+
+model TestSession {
+  id           Int       @id @default(autoincrement())
+  usb_key_id   Int?
+  node_id      String?
+  mac_address  String?
+  hostname     String
+  status       String    @default("running")
+  progress     Int       @default(0)
+  log_data     String?   @db.Text
+  started_at   DateTime  @default(now())
+  completed_at DateTime?
+  created_at   DateTime  @default(now())
+  test_results Json?
+  usb_key      UsbKey?   @relation(fields: [usb_key_id], references: [id])
+
+  @@index([usb_key_id])
+  @@index([started_at])
+  @@index([created_at])
+}
+
+model Log {
+  id         Int      @id @default(autoincrement())
+  usb_key_id Int?
+  level      String   @default("INFO")
+  message    String
+  username   String?
+  timestamp  DateTime @default(now())
+  usb_key    UsbKey?  @relation(fields: [usb_key_id], references: [id])
+
+  @@index([usb_key_id])
+  @@index([timestamp])
+}
+
+model User {
+  id            Int           @id @default(autoincrement())
+  username      String        @unique
+  email         String        @unique
+  password_hash String?
+  role          String        @default("user")
+  status        String        @default("active")
+  last_login    DateTime?
+  created_at    DateTime      @default(now())
+  technician    Technician?
+}
+
+model BannedIp {
+  id         Int       @id @default(autoincrement())
+  ip         String    @unique
+  reason     String?
+  created_by String?
+  created_at DateTime  @default(now())
+  expires_at DateTime? // null = kalıcı ban
+
+  @@index([expires_at])
+}
+
+model Iso {
+  id            Int       @id @default(autoincrement())
+  filename      String    @unique
+  display_name  String
+  file_size     BigInt    @default(0)
+  file_path     String
+  visibility    String    @default("public") // public, admin, developer
+  status        String    @default("ready") // ready, missing
+  created_by    String    @default("system")
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+  usb_keys      UsbKey[]  // Related licenses (USB keys)
+
+  @@index([visibility])
+  @@index([status])
+  @@index([created_at])
+}

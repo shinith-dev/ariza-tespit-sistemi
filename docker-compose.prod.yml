@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  api:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+      target: prod
+    container_name: diagnostic_api_prod
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - PORT=${PORT:-8000}
+      - JWT_SECRET=${JWT_SECRET}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:8000}
+      - API_CONTAINER_NAME=diagnostic_api_prod
+    volumes:
+      - ./frontend:/frontend:ro # Read-only mount for static frontend
+      - ./output:/output # ISO upload/download depolama dizini
+    restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: mariadb:10.11
+    container_name: diagnostic_db_prod
+    env_file:
+      - .env
+    environment:
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD}
+      - MARIADB_DATABASE=${MARIADB_DATABASE:-diagnostic_db}
+      - MARIADB_USER=${MARIADB_USER:-diag_user}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD}
+    ports:
+      - "127.0.0.1:3306:3306" # Bind only to localhost for security
+    volumes:
+      - db_data_prod:/var/lib/mysql
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    container_name: diagnostic_redis_prod
+    ports:
+      - "127.0.0.1:6379:6379" # Bind only to localhost for security
+    restart: always
+
+volumes:
+  db_data_prod:
